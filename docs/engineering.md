@@ -60,16 +60,28 @@ multiple processes, never from one graph.
 | graph library | `.z1/graphs` (`DEFAULT_GRAPHS_PATH`) | durable, one JSON file per graph |
 | static templates | `.z1/templates` (`DEFAULT_TEMPLATES_PATH`) | durable |
 | modules, grants, audit | `~/.z1/modules` (`DEFAULT_MODULES_PATH`), `Z1_MODULES_DIR` | durable |
-| terminal session transcripts | `resolveSessionRoot` (see below) | durable |
+| terminal session transcripts | `<project>/.z1/transcripts/`, `Z1_SESSIONS_DIR` | durable |
+| project and personal skills | `.z1/skills/`, `skills/`, `~/.z1/skills/` | files read when building prompt context |
+| plan | `.z1/plan.json` | durable |
+| CLI turn logs | `.z1/logs/`, `Z1_LOG_DIR` | diagnostic files |
+| Windows window captures | `.z1/screenshots/` | PNG files |
 | per-run cache | `RunContext.cache`, a `Map` (`executor.ts`) | the `runGraph` call |
 | pending approvals (server) | `approvals` map, memory | until decided or dropped |
 | run busy status (server) | `runs` map, memory | mirrored to `runs.status` |
 | worker children | one child process per module per runtime | until `runtime.close()`, or a crash |
 
-`resolveSessionRoot` (`z1/packages/session/src/paths.ts`) takes `Z1_SESSIONS_DIR`, else
-`<repoRoot>/z1` when that directory is empty, owned (marked by `.z1-sessions`) or creatable,
-else `~/.local/share/z1/projects/<name>-<hash>/z1`. A populated foreign directory is never
-claimed.
+`resolveSessionRoot` honors `Z1_SESSIONS_DIR` when the location can be used as
+a session store. Otherwise, its default is `.z1/transcripts/` under the Git
+root, or under the current workspace outside Git. The per-project fallback
+is `~/.local/share/z1/projects/<name>-<hash>/z1` by default and follows
+`XDG_DATA_HOME` when set. If the default can be created, Z1 can migrate a
+marked legacy store from `z1/` or the fallback. Existing data stays in place
+if the destination already exists or the old folder contains other files.
+New project transcript stores are added to Git's local exclude list. Tools
+skip marked transcript stores in recursive searches and protect them from
+mutations. Explicit reads still work.
+
+[Session resolver](https://github.com/ayzitix/z1-sdk/blob/6ac176fa/z1/packages/session/src/paths.ts) · [Tool path rules](https://github.com/ayzitix/z1-tools/blob/29435f0/lib/paths.js) · [CLI state and commands](https://github.com/ayzitix/z1-cli/blob/6a1775b/README.md)
 
 Consequences: the journal is the only durable record of a run, so anything not journaled is lost
 on restart (`node.stream` is not journaled); the graph library is files, so `graph.save` and the
@@ -556,7 +568,7 @@ Determinism comes from three doubles, not from mocks of the executor:
 - Cassettes (`z1/packages/runtime/src/cassette.ts`) — JSONL of recorded turns, matched by
   `llmRequestHash`; a miss throws rather than falling back to the network or the mock.
 
-Environmental failures are expected on Windows and are not signal:
+On Windows, check the platform assumptions behind failures:
 
 - `EPERM` from `symlink` without Developer Mode or elevation. Any suite that creates a real
   symlink fails at fixture setup — `z1-tools/tests/dangling.test.js` and the engine suites alike.
@@ -565,10 +577,9 @@ Environmental failures are expected on Windows and are not signal:
   case-insensitive paths off `win32`.
 - A `serve` suite that hangs on a socket, and tests that assume a POSIX shell.
 
-"A green run" means: the summary line reports no failed files, and every skipped or failing test
-has been read and attributed. `AGENTS.md` records 1068 passing in 101 files with 21
-environmental failures on Windows; that number is a snapshot, not a target. Never quote a count
-you did not see, and never call a suite green from an exit code alone — read the summary.
+Read the test summary and investigate skipped or failing tests before reporting
+the result. Report the suites and platform used so another contributor can
+reproduce the run.
 
 ## Working agreement
 

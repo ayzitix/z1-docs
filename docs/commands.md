@@ -4,6 +4,7 @@ Every command here was read from the repository it belongs to. Times are
 estimates from the shape of the task, not measurements.
 
 - [Agent engine (`z1-sdk`)](#agent-engine-z1-sdk)
+- [Terminal agent (`z1-cli`)](#terminal-agent-z1-cli)
 - [Editor (`z1`)](#editor-z1)
 - [Theme (`z1-theme`)](#theme-z1-theme)
 
@@ -33,7 +34,7 @@ uses. A missing or older Node fails at import time, not at install time.
 ```bash
 pnpm install
 pnpm -C z1 build                 # tsc -b tsconfig.json; no output on success
-pnpm -C z1 test                  # vitest; 1068 passed, 101 files (21 fail on Windows, see below)
+pnpm -C z1 test                  # Vitest
 pnpm z1:canvas:build             # production canvas bundle (for studio)
 ```
 
@@ -150,24 +151,34 @@ one-shot graph run.
 
 ### Requirements
 
-Node 24 and a built `z1-sdk` checkout beside it — the CLI imports the SDK
-sources through `tsx`, it does not bundle them.
+Use Node 24.9+ and a built `z1-sdk` checkout beside `z1-cli`. The launchers use
+`tsx` from the SDK checkout. Set `Z1_SDK_REPO` if the SDK lives elsewhere and
+configure the selected provider's API key in the environment. The defaults
+use `RIVER_API_KEY` for River or `OPENAI_API_KEY` when you select OpenAI.
 
 ### Commands
 
-```bash
-cd z1-cli
-z1                          # interactive; or:
-node --experimental-strip-types chat.ts
-z1 --once "summarise this repo"
-z1 --help
+Run from the workspace you want the agent to use. These examples assume
+`z1-cli` is a sibling of that workspace. Use `z1` if its launcher is on `PATH`.
+
+```powershell
+& '..\z1-cli\z1.cmd'
+& '..\z1-cli\z1.cmd' --once 'Summarise this repo'
 ```
+
+```bash
+../z1-cli/z1
+../z1-cli/z1 --help
+```
+
+[Terminal launcher and provider setup](https://github.com/ayzitix/z1-cli/blob/6a1775b/README.md#requirements)
 
 | Flag | Meaning |
 | --- | --- |
 | `--model <provider/model>` | model for this session (also `/model`) |
 | `--view compact\|medium\|full` | how much of each tool call is shown (also `/view`) |
 | `--once "<prompt>"` | answer one prompt, print it, exit |
+| `--image <file>` | attach a local image to a `--once` prompt |
 | `--help` | print usage and the subagent policy, exit |
 
 ### Slash commands
@@ -182,6 +193,8 @@ z1 --help
 | `/sessions` | switch, rename or delete a session |
 | `/view` | compact, medium or full output |
 | `/model` | choose the model |
+| `/paste` | attach an image from the Windows clipboard |
+| `/reboot` | restart Z1 and reopen the current saved session when available |
 | `/new` | new conversation; **running children survive** |
 | `/exit` | cancel running children, wait briefly, exit |
 
@@ -189,6 +202,69 @@ z1 --help
 turn is running**. Inside it: arrows and digits move, `Enter` opens a
 transcript, `x` stops the selected child and keeps the picker open, `Esc`
 closes without touching the draft.
+
+### Skills
+
+Use `.z1/skills/<name>/SKILL.md` for project skills. Z1 also discovers skills
+under `skills/` at the repository root or in the current workspace. Put
+personal skills shared across projects in `~/.z1/skills/<name>/SKILL.md`.
+Project skills take precedence over personal skills. Within the project,
+`.z1/skills/` takes precedence over `skills/`, and within either layout the
+copy nearest the workspace wins.
+
+Z1 brings enabled skills into the prompt automatically on each turn, up to a
+combined 32 KiB of skill context. `/tools` and `z1 tools` show `skill.<name>`
+entries with the `✦ skill` marker. Use `/tools off skill.<name>` to disable
+one and `/tools on skill.<name>` to re-enable it. The optional `requires-tools`
+field flags missing tools. Each tool still uses its own permissions.
+
+```markdown
+---
+name: reading-guide
+description: Guide for reading project files
+requires-tools: [read]
+---
+
+Read the project index before exploring individual files.
+```
+
+[CLI skill integration](https://github.com/ayzitix/z1-cli/blob/6a1775b/skills.ts) · [SDK skill discovery](https://github.com/ayzitix/z1-sdk/blob/6ac176fa/z1/packages/skills/src/catalog.ts)
+
+### Images and window screenshots
+
+On Windows, copy an image or a single image file, press **Ctrl+V** in the
+composer and press **Enter** to send it. If Windows Terminal handles the
+shortcut itself, use `/paste` or unbind `ctrl+v` in its settings. To attach an
+image already on disk, use `z1 --once "Describe this image" --image photo.png`.
+
+Select an image-capable model with `/model`. Z1 recognizes
+`river/deepseek-ai/DeepSeek-V4.1-Flash` by default. If you set
+`Z1_VISION_MODELS`, its list replaces the built-in model list. The tools
+module also provides `image.read` for images inside the workspace.
+
+On Windows, `window.screenshot` lists window titles when called without
+arguments. Give it an exact title or a unique fragment to capture one window.
+It captures only the selected window, even when another window covers it.
+Z1 briefly restores a minimized target and minimizes it again after capture.
+When Windows Terminal is in the foreground, interactive Z1 also briefly
+minimizes its own terminal and restores it when the operation ends, including
+on capture errors. The PNG is saved in `.z1/screenshots/` and returned to a
+vision model for inspection.
+
+[CLI image workflow](https://github.com/ayzitix/z1-cli/blob/6a1775b/README.md#images-on-windows) · [SDK vision model list](https://github.com/ayzitix/z1-sdk/blob/6ac176fa/z1/packages/node/src/image.ts) · [Tools reference](https://github.com/ayzitix/z1-tools/blob/29435f0/README.md)
+
+### Sessions and restart
+
+The CLI stores transcripts in `.z1/transcripts/` in the project. A marked
+legacy `z1/` transcript store can move there when the session opens. See
+[state locations and overrides](engineering.md#where-state-lives).
+
+Type `/reboot` to restart the launcher-backed console. If the agent requests
+a restart using `reboot`, the terminal shows its reason and asks you to
+confirm. Declining keeps the session running. Use `background.stop` to stop an
+individual task started by Z1.
+
+[CLI restart implementation](https://github.com/ayzitix/z1-cli/blob/6a1775b/reboot.ts) · [SDK process guard](https://github.com/ayzitix/z1-sdk/blob/6ac176fa/z1/packages/node-host/src/process-cleanup.ts)
 
 ### Project context
 

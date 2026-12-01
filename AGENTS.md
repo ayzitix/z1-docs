@@ -40,15 +40,20 @@ What is done:
 - **Editor** builds, runs and is branded. Landing screen, watermark, Carbon
   product icons, square corners, Open VSX gallery, no command center in the
   title bar, Welcome page removed. VS Code 1.143.1.
-- **Engine** builds and, on a Windows machine without symlink privilege, runs
-  **1068 passing tests in 101 files** (21 failing, all environmental — see
-  "Verified" below). It runs the agent loop with the mock model or a real
+- **Engine** builds and runs the agent loop with a mock model or a live
   OpenAI-compatible provider. It has a node/graph contract, executor, SQLite
   journal with resume and fork, branch memory, prompt nodes, sandboxed modules
   with worker services, a JSON-RPC server, a canvas and a CLI. The upstream
-  DeepSeek Harness build keeps its 10 gates.
-- **Terminal agent** (`z1-cli`) works against real tools: 17 of 20 test files
-  pass, the other three fail on a home-path override in this environment.
+  DeepSeek Harness build keeps its 10 gates. See the [SDK layout](docs/sdk.md#layout)
+  and [test notes](docs/engineering.md#testing-strategy).
+- **Terminal agent** (`z1-cli`) uses the tools module, loads enabled skills
+  automatically, stores transcripts in `.z1/transcripts/`, and supports
+  clipboard images and window screenshots on Windows. `/reboot` reopens the
+  saved session when available. See the [terminal guide](docs/commands.md#terminal-agent-z1-cli).
+- **Tools** ships `com.z1.tools@0.4.0` as one worker-mode tools service.
+  The module provides filesystem, search, shell, background tasks, Git, image
+  reading and plan tools. See the [manifest](https://github.com/ayzitix/z1-tools/blob/29435f0/manifest.json)
+  and [tool reference](https://github.com/ayzitix/z1-tools/blob/29435f0/README.md).
 - **Subagents** run and are reviewed: a parent can delegate to a child agent
   with a narrowed tool grant, and children run **in the background by default**
   (`wait: true` restores blocking). A settled child's report is delivered in an
@@ -63,10 +68,9 @@ What is not done:
 - **The editor does not start the engine.** No panel, no process management, no
   client. This is the next piece of work, and it should start with the smallest
   slice: start the engine, show its status, send one prompt.
-- **`z1-tools` is real but thin.** `com.z1.tools@0.1.9` declares **no nodes**
-  and one `tools` service; `shell` and `git` exist as tools behind it. It does
-  not yet accept `ctx.signal`, so a tool blocked in `ctx.process.run` cannot
-  unwind on cancel — the host now kills the child process instead.
+- **Cooperative worker cancellation** remains limited. The host stops the
+  worker when a tool stays blocked in `ctx.process.run`. See the
+  [subagent cancellation limits](docs/subagents.md).
 - **No OS sandbox** for untrusted modules. Node's permission model is not a
   network boundary.
 - **Approval modes beyond per-node `auto | ask | deny`** are not designed.
@@ -175,6 +179,7 @@ z1-sdk/
   z1/packages/node, graph, runtime    the kernel: contract, document, executor
   z1/packages/nodes                   core, flow, llm, tool, prompt nodes
   z1/packages/prompt                  sections, role presets, stacking, hashing
+  z1/packages/skills, session         skill discovery and filesystem transcripts
   z1/packages/journal                 SQLite journal, forks, blobs
   z1/packages/memory, agent           branch context; the agent loop as a graph
   z1/packages/subagent                child agents: grant, run, budget, result
@@ -187,6 +192,7 @@ z1-sdk/
 
 z1-cli/
   chat.ts                     the interactive agent: REPL, commands, pickers
+  skills.ts, images.ts, reboot.ts    skill context, image handling, restart
   agents.ts, agents-view.ts   the subagent registry and its rows
   subagent-host.ts            the host adapter between the SDK and the registry
   chat-canvas.ts              pure composer layout and caret geometry

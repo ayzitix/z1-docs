@@ -21,6 +21,8 @@ in `NOTICE.md` in the repository.
 | `z1/packages/journal` | `@z1/journal` | SQLite journal, forks, blobs |
 | `z1/packages/memory` | `@z1/memory` | branch-tree context envelope |
 | `z1/packages/prompt` | `@z1/prompt` | sections, slots, budgets, hashing, role presets |
+| `z1/packages/skills` | `@z1/skills` | discovery, skill catalog, `skill.load` |
+| `z1/packages/session` | `@z1/session` | filesystem transcripts and workspace session paths |
 | `z1/packages/agent` | `@z1/agent` | the agent loop as a graph, `agent.loop` template |
 | `z1/packages/module` | `@z1/module` | manifests, capabilities, store, grants, rollback, audit |
 | `z1/packages/node-host` | `@z1/node-host` | child-process worker, capability broker, service adapters |
@@ -33,6 +35,13 @@ in `NOTICE.md` in the repository.
 
 Upstream `packages/*` and `apps/*` remain, including the React UI packages the
 canvas builds on. The upstream 10-gate build must stay green.
+
+The terminal CLI uses SDK skill discovery and adds enabled skills to the prompt
+before calling the model. Vision support is checked in `@z1/node` and reused
+by the CLI and OpenAI-compatible provider. See the
+[skills and images commands](commands.md#skills) for setup.
+
+[Skills package](https://github.com/ayzitix/z1-sdk/tree/6ac176fa/z1/packages/skills) · [Session package](https://github.com/ayzitix/z1-sdk/tree/6ac176fa/z1/packages/session) · [Vision model detection](https://github.com/ayzitix/z1-sdk/blob/6ac176fa/z1/packages/node/src/image.ts)
 
 ## Node contract
 

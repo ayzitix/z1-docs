@@ -15,8 +15,9 @@ held only by review, the text says so. Failure contracts added by the hardening 
 | --- | --- | --- |
 | `z1` | the editor: VS Code source, branding, built-in themes | engine code, agent tools |
 | `z1-sdk` | the engine: runtime, journal, modules, host, server, CLI, canvas | concrete tools |
-| `z1-cli` | the terminal agent: REPL, commands, subagent registry | engine semantics |
-| `z1-tools` | the `com.z1.tools` module: fs, search, shell, git | engine or host code |
+| `z1-cli` | the terminal agent: REPL, commands, isolated browser, subagent registry | engine semantics |
+| `z1-tools` | `com.z1.tools`: filesystem, shell, Git, background tasks and social search | engine or host code |
+| `z1-web` | `com.z1.web`: public web search and page fetching | terminal rendering |
 | `z1-theme` | colour themes, shipped standalone | editor logic |
 
 Three boundaries carry the architecture:
@@ -64,7 +65,9 @@ multiple processes, never from one graph.
 | project and personal skills | `.z1/skills/`, `skills/`, `~/.z1/skills/` | files read when building prompt context |
 | plan | `.z1/plan.json` | durable |
 | CLI turn logs | `.z1/logs/`, `Z1_LOG_DIR` | diagnostic files |
-| Windows window captures | `.z1/screenshots/` | PNG files |
+| window and browser captures | `.z1/screenshots/` | PNG files |
+| managed background task output | `.z1/bg/<task-id>/out.log` | retained task log |
+| isolated browser profile | Playwright context for the current CLI conversation | discarded on browser close or conversation change |
 | per-run cache | `RunContext.cache`, a `Map` (`executor.ts`) | the `runGraph` call |
 | pending approvals (server) | `approvals` map, memory | until decided or dropped |
 | run busy status (server) | `runs` map, memory | mirrored to `runs.status` |
@@ -82,6 +85,15 @@ skip marked transcript stores in recursive searches and protect them from
 mutations. Explicit reads still work.
 
 [Session resolver](https://github.com/ayzitix/z1-sdk/blob/6ac176fa/z1/packages/session/src/paths.ts) · [Tool path rules](https://github.com/ayzitix/z1-tools/blob/29435f0/lib/paths.js) · [CLI state and commands](https://github.com/ayzitix/z1-cli/blob/6a1775b/README.md)
+
+The CLI lays out user messages against the current window width whenever it
+renders the transcript. While a response streams, the renderer updates
+changed rows and sends SDK diagnostics through the transcript above the
+composer. In native scrollback mode (`Z1_PINNED=off`), Windows may repaint
+the viewport when it scrolls. Browser sessions stay separate from terminal
+transcripts, and the CLI closes the isolated browser on a conversation change.
+
+[Terminal rendering](https://github.com/ayzitix/z1-cli/blob/711e787/transcript.ts) · [Browser lifecycle](https://github.com/ayzitix/z1-cli/blob/711e787/browser.ts) · [Background logs](https://github.com/ayzitix/z1-tools/blob/defcee2/index.js)
 
 Consequences: the journal is the only durable record of a run, so anything not journaled is lost
 on restart (`node.stream` is not journaled); the graph library is files, so `graph.save` and the

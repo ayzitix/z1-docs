@@ -24,7 +24,8 @@ Repositories, as they exist today:
 | `z1-cli` | `~/Documents/z1-projects/z1-cli` | the interactive terminal agent, `chat.ts` |
 | `z1-tools` | `~/Documents/z1-projects/z1-tools` | the concrete tools: `com.z1.tools` |
 | `z1-theme` | `~/Documents/z1-projects/z1-theme` | the colour themes |
-| `z1-web`, `z1-providers` | `~/Documents/z1-projects/` | web surface; provider definitions |
+| `z1-web` | `~/Documents/z1-projects/z1-web` | the public web search and fetch module, `com.z1.web` |
+| `z1-providers` | `~/Documents/z1-projects/z1-providers` | provider definitions |
 
 The editor is built from `z1`. The engine is a separate process or library
 from `z1-sdk`. The theme ships from `z1-theme` and is already vendored into the
@@ -48,12 +49,15 @@ What is done:
   and [test notes](docs/engineering.md#testing-strategy).
 - **Terminal agent** (`z1-cli`) uses the tools module, loads enabled skills
   automatically, stores transcripts in `.z1/transcripts/`, and supports
-  clipboard images and window screenshots on Windows. `/reboot` reopens the
-  saved session when available. See the [terminal guide](docs/commands.md#terminal-agent-z1-cli).
-- **Tools** ships `com.z1.tools@0.4.0` as one worker-mode tools service.
-  The module provides filesystem, search, shell, background tasks, Git, image
-  reading and plan tools. See the [manifest](https://github.com/ayzitix/z1-tools/blob/29435f0/manifest.json)
-  and [tool reference](https://github.com/ayzitix/z1-tools/blob/29435f0/README.md).
+  clipboard images and window screenshots on Windows. `browser.use` starts an
+  isolated Playwright browser for the current conversation. `/reboot` reopens
+  the saved session when available. See the [terminal guide](docs/commands.md#terminal-agent-z1-cli).
+- **Tools** ships `com.z1.tools@0.5.2` as one worker-mode tools service.
+  It provides filesystem operations, shell, background tasks, Git, images,
+  planning and `social.search` for public sources. See the [manifest](https://github.com/ayzitix/z1-tools/blob/defcee2/manifest.json)
+  and [tool reference](https://github.com/ayzitix/z1-tools/blob/defcee2/README.md).
+- **Web tools** ships `com.z1.web@0.3.4`, which declares web search and fetch as
+  read-only workspace operations. See the [web module](https://github.com/ayzitix/z1-web/blob/e56aad0/module/index.js).
 - **Subagents** run and are reviewed: a parent can delegate to a child agent
   with a narrowed tool grant, and children run **in the background by default**
   (`wait: true` restores blocking). A settled child's report is delivered in an
@@ -193,6 +197,8 @@ z1-sdk/
 z1-cli/
   chat.ts                     the interactive agent: REPL, commands, pickers
   skills.ts, images.ts, reboot.ts    skill context, image handling, restart
+  browser.ts, windows-browser.ps1    Playwright session and Windows window resizing
+  transcript.ts                     viewport-width transcript rows and incremental rendering
   agents.ts, agents-view.ts   the subagent registry and its rows
   subagent-host.ts            the host adapter between the SDK and the registry
   chat-canvas.ts              pure composer layout and caret geometry

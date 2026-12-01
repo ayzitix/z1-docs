@@ -230,6 +230,61 @@ Read the project index before exploring individual files.
 
 [CLI skill integration](https://github.com/ayzitix/z1-cli/blob/6a1775b/skills.ts) · [SDK skill discovery](https://github.com/ayzitix/z1-sdk/blob/6ac176fa/z1/packages/skills/src/catalog.ts)
 
+### Isolated browser and local previews
+
+Run `npm ci` in the `z1-cli` checkout to install its pinned Microsoft
+Playwright MCP dependency. `browser.use` launches Chrome by default. Set
+`Z1_BROWSER_CHANNEL=msedge` for Edge, or use `chromium` after running
+`npx playwright install chromium` in the CLI checkout.
+
+Call `browser.use` with `action: "open"` and an HTTP(S) `url`. Set
+`headless: true` for an internal check or `devtools: true` for a visible
+window with Chromium DevTools. The browser starts with an isolated profile
+and keeps its tabs and cookies during the current conversation. Changing
+the launch mode, switching conversations, running `/new` or `/clear`, or
+closing Z1 discards that browser state.
+
+| Action | What it does |
+| --- | --- |
+| `snapshot` | Read the page and get element references for subsequent actions |
+| `resize` | Set `width` and `height` in CSS pixels for the viewport. On Windows, also resize the visible browser window in screen pixels |
+| `console`, `network` | Read console messages and network requests |
+| `evaluate` | Run JavaScript in the page context |
+| `click`, `type`, `press`, `tabs` | Interact with elements and manage tabs |
+| `screenshot`, `close` | Save a page PNG in `.z1/screenshots/` or close the isolated browser |
+
+Launch dev servers and watchers with `background.start`. Bind local previews
+to loopback and check readiness with `background.output` or an HTTP request.
+Use `background.stop` to stop the task. On Windows the SDK blocks common
+unmanaged launchers such as `cmd /c start` and PowerShell `Start-Process`.
+
+[Browser tool and setup](https://github.com/ayzitix/z1-cli/blob/711e787/README.md#browser-previews-and-background-servers) · [Windows launch guard](https://github.com/ayzitix/z1-sdk/blob/5c79fc98/z1/packages/node-host/src/process-launch.ts)
+
+### Web search and social media search
+
+Use `web.search` for a broad query and `web.fetch` for the readable text of
+a public page. The `com.z1.web` module declares these calls as read-only, so
+they run without workspace checkpoints. Use `grep` or `glob` when searching
+local project files.
+
+`social.search` handles public source lookups. Install `rsrc` with
+`uv tool install research-sources==0.2.1` and make sure it is on `PATH`.
+Use `source`, `action`, and `input` for each lookup.
+
+| Source | Supported actions |
+| --- | --- |
+| `hn` | Search Hacker News or read a discussion |
+| `appstore` | Search for apps or read a listing and its reviews |
+| `x` | Read a public post by `/status/<id>` URL or numeric post ID |
+| `reddit` | Read a public thread from the Arctic Shift archive |
+
+For keyword searches on X or Reddit, use `web.search` with `site: "x.com"`
+or `site: "reddit.com"`, then pass the result's post URL to `social.search`.
+The archive can omit recent Reddit content. These lookups do not open a
+personal browser profile or load session cookies.
+
+[Social media search reference](https://github.com/ayzitix/z1-tools/blob/defcee2/README.md#social-media-search) · [Web module](https://github.com/ayzitix/z1-web/blob/e56aad0/module/index.js)
+
 ### Images and window screenshots
 
 On Windows, copy an image or a single image file, press **Ctrl+V** in the

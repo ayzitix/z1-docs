@@ -13,8 +13,9 @@ its own theme. The engine is a journaled node-graph runtime.
 | --- | --- | --- |
 | [z1](https://github.com/ayzitix/z1) | the editor — VS Code 1.143.1 source with z1 branding | TypeScript, Node 24, gulp |
 | [z1-sdk](https://github.com/ayzitix/z1-sdk) | the agent engine — a node-graph runtime, CLI, server and canvas | TypeScript, Node 24.9+, pnpm 11 |
-| [z1-cli](https://github.com/ayzitix/z1-cli) | interactive terminal agent with skills, sessions, images and subagents | TypeScript, Node 24.9+ |
-| [z1-tools](https://github.com/ayzitix/z1-tools) | `com.z1.tools` module for filesystem, search, shell, background tasks, Git and plans | JavaScript |
+| [z1-cli](https://github.com/ayzitix/z1-cli) | interactive terminal agent with skills, sessions, images, an isolated browser and subagents | TypeScript, Node 24.9+ |
+| [z1-tools](https://github.com/ayzitix/z1-tools) | `com.z1.tools` module for filesystem, social search, shell, background tasks, Git and plans | JavaScript |
+| [z1-web](https://github.com/ayzitix/z1-web) | `com.z1.web` module for public web search and page fetching | JavaScript |
 | [z1-theme](https://github.com/ayzitix/z1-theme) | the colour themes, shipped alone so they can be installed anywhere | JSON only |
 
 The editor integration of `z1-sdk` is planned. The canvas is currently a
@@ -29,7 +30,7 @@ for an agent that needs to continue the work without rediscovering it.
 - **[docs/commands.md](docs/commands.md)** — every command, with requirements
   and expected output. Start here if you want to build or run.
 - **[Terminal agent guide](docs/commands.md#terminal-agent-z1-cli)** — launch
-  Z1, add project and personal skills, send images and restart a session.
+  Z1, add skills, send images, and use the isolated browser or public search.
 - **[AGENTS.md](AGENTS.md)** — the ground rules: what is done, what is not, what
   not to touch, and how to hand work to the next person or agent.
 - **[docs/architecture.md](docs/architecture.md)** — how the editor, the engine
@@ -62,6 +63,7 @@ pnpm z1 run --template agent.loop --message '[[tool:echo]] hi'
 
 # terminal agent
 # run from your workspace, with z1-cli as a sibling checkout
+npm --prefix ../z1-cli ci
 ../z1-cli/z1
 ../z1-cli/z1 --once "summarise this repo"
 
